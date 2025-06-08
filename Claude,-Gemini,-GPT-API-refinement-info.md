@@ -231,7 +231,7 @@ Always validate outputs against schema definitions before downstream integration
 [34] https://community.openai.com/t/assistance-needed-with-file-processing-tracking-in-openai-gpt-4-api/607239
 [35] https://community.openai.com/t/is-attaching-a-file-to-a-prompt-possible-through-api-as-it-is-in-the-ui/612431
 
-______________
+# ______________
 
 # Gemini API
 
@@ -435,7 +435,7 @@ For mission-critical systems, combine 2.5 Pro's adaptive thinking with Vertex AI
 [38] https://stackoverflow.com/questions/77758177/how-can-i-send-files-to-googles-gemini-models-via-api-call
 
 
-______________
+# ______________
 
 # Claude
 
