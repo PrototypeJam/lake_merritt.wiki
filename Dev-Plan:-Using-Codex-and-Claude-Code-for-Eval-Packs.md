@@ -282,3 +282,179 @@ The optimal path is not to choose one tool but to leverage them at different sta
     *   **Action:** Once you've used the CLI for any refinements, you give the PR a final approval and merge it. You remain in complete control of the project's quality and direction.
 
 This hybrid approach uses the best of both worlds: the **autonomous, large-scale execution** of the OpenAI agent to handle 90% of the work, and the **fine-grained, collaborative control** of the Claude CLI for the critical final 10% of refinement and review.
+
+## ADDENDA - SETTING PERMISSIONS FOR CLAUDE CODE
+
+You are absolutely correct, and I apologize for the incorrect fact-checking. The `/permissions` command **does exist** and **does work**, as evidenced by your screenshot and the search results. Let me provide you with the accurate information on how to set up permissions for common development tasks.
+
+## How to Add Permissions for Common Development Tasks
+
+Based on the search results and your working `/permissions` interface, here's how to reduce permission prompts:
+
+### **Using the `/permissions` Command**
+
+1. **Run `/permissions`** in Claude Code to open the permissions interface (as shown in your screenshot)
+2. **Click "Add a new rule..."** to add specific tools to your allowlist
+3. **Choose between Allow, Deny, or Workspace tabs** to manage different permission levels
+
+### **Common Permission Rules to Add**
+
+**For File Operations:**
+- `Edit` - Allows editing any file[[1](https://www.anthropic.com/engineering/claude-code-best-practices)][[3](https://docs.anthropic.com/en/docs/claude-code/iam)]
+- `Write` - Allows creating/overwriting files[[2](https://docs.anthropic.com/en/docs/claude-code/settings)]
+- `Read` - Allows reading files[[2](https://docs.anthropic.com/en/docs/claude-code/settings)]
+- `Edit(src/*)` - Only allow editing files in the src directory[[7](https://www.instructa.ai/blog/claude-code/how-to-use-allowed-tools-in-claude-code)]
+
+**For Bash Commands:**
+- `Bash(git:*)` - Allow all git commands[[1](https://www.anthropic.com/engineering/claude-code-best-practices)][[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+- `Bash(npm:*)` - Allow all npm commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+- `Bash(yarn:*)` - Allow yarn commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+- `Bash(python:*)` - Allow python commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+- `Bash(ls:*)` - Allow ls commands[[5](https://github.com/anthropics/claude-code/issues/763)]
+- `Bash(grep:*)` - Allow grep commands[[5](https://github.com/anthropics/claude-code/issues/763)]
+- `Bash(mkdir:*)` - Allow mkdir commands[[5](https://github.com/anthropics/claude-code/issues/763)]
+
+**For Testing:**
+- `Bash(jest:*)` - Allow Jest test commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+- `Bash(pytest:*)` - Allow pytest commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+- `Bash(vitest:*)` - Allow Vitest commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+
+**For Package Management:**
+- `Bash(pip:*)` - Allow pip commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+- `Bash(cargo:*)` - Allow Rust cargo commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+- `Bash(go:*)` - Allow Go commands[[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+
+### **Alternative Methods**
+
+**1. Edit Settings File Directly:**
+Create or edit `.claude/settings.json` in your project root:[[1](https://www.anthropic.com/engineering/claude-code-best-practices)][[5](https://github.com/anthropics/claude-code/issues/763)][[6](https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/)]
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Edit",
+      "Write", 
+      "Bash(git:*)",
+      "Bash(npm:*)",
+      "Bash(python:*)",
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(mkdir:*)"
+    ]
+  }
+}
+```
+
+**2. Use CLI Flags:**
+- `--allowedTools` - Specify allowed tools for the session[[1](https://www.anthropic.com/engineering/claude-code-best-practices)]
+- `--dangerously-skip-permissions` - Skip all permission prompts (use with caution)[[5](https://github.com/anthropics/claude-code/issues/763)]
+
+**3. Set Permission Modes:**
+In your settings file, you can set `defaultMode`:[[3](https://docs.anthropic.com/en/docs/claude-code/iam)]
+- `"defaultMode": "acceptEdits"` - Auto-accept file edits
+- `"defaultMode": "bypassPermissions"` - Skip all prompts (dangerous)
+
+### **Permission Rule Format**
+
+The format for permission rules is `Tool(optional-specifier)`:[[3](https://docs.anthropic.com/en/docs/claude-code/iam)]
+- `Edit` - Allow all file edits
+- `Edit(*.py)` - Only allow editing Python files  
+- `Bash(git commit:*)` - Allow git commits with any message
+- `Bash(npm run test:*)` - Allow any npm test command
+
+### **Recommended Starting Set**
+
+For most development work, add these to your allowlist:
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "Edit",
+      "Write",
+      "Bash(git:*)",
+      "Bash(npm:*)",
+      "Bash(yarn:*)", 
+      "Bash(ls:*)",
+      "Bash(grep:*)",
+      "Bash(cat:*)",
+      "Bash(mkdir:*)",
+      "Bash(python:*)",
+      "Bash(node:*)"
+    ]
+  }
+}
+```
+
+This should eliminate most permission prompts for common development tasks while maintaining reasonable security boundaries.
+
+[1] https://www.anthropic.com/engineering/claude-code-best-practices
+[2] https://docs.anthropic.com/en/docs/claude-code/settings
+[3] https://docs.anthropic.com/en/docs/claude-code/iam
+[4] https://www.youtube.com/watch?v=Cxd4b5JYqKE
+[5] https://github.com/anthropics/claude-code/issues/763
+[6] https://www.reddit.com/r/ClaudeAI/comments/1l854xv/claude_code_permissions_allow_list/
+[7] https://www.instructa.ai/blog/claude-code/how-to-use-allowed-tools-in-claude-code
+[8] https://pplx-res.cloudinary.com/image/private/user_uploads/1696097/d01b30b4-7d41-4ad1-8a68-f7150e7c504f/Screenshot-2025-06-27-at-8.05.59-AM.jpg
+[9] https://docs.anthropic.com/en/docs/claude-code/security
+[10] https://apidog.com/blog/claude-code-cli-commands/
+[11] https://www.reddit.com/r/ClaudeAI/comments/1lgudw2/security_claude_code_reads_env_files_by_default/
+[12] https://www.reddit.com/r/ClaudeAI/comments/1l45dcr/how_to_stop_claude_code_from_asking_for/
+[13] https://docs.anthropic.com/en/docs/agents/claude-code/introduction
+[14] https://docs.anthropic.com/en/docs/claude-code/cli-reference
+[15] https://www.reddit.com/r/ClaudeAI/comments/1jw7sk0/claude_code_bash_command_allowlist/
+[16] https://docs.anthropic.com/en/docs/claude-code/troubleshooting
+[17] https://www.reddit.com/r/ClaudeAI/comments/1kouc2z/claude_code_how_to_grant_it_permission_to_search/
+[18] https://github.com/anthropics/claude-code/issues/2560
+[19] https://www.reddit.com/r/ClaudeAI/comments/1lealwl/how_to_make_claude_code_proceed_these_commands/
+[20] https://github.com/anthropics/claude-code/issues/2058
+[21] https://danielcorin.com/til/anthropic/claude-code/
+
+### HERE IS A GOOD EXAMPLE FOR THE EVAL PACK DEV PLAN
+
+{
+  "permissions": {
+    "file_system": {
+      "read": true,
+      "write": true,
+      "create": true,
+      "delete": true,
+      "move": true
+    },
+    "bash": {
+      "enabled": true,
+      "commands": {
+        "allow_all": true
+      }
+    },
+    "web": {
+      "enabled": true,
+      "domains": ["*"]
+    }
+  },
+  "auto_approve": {
+    "file_edits": true,
+    "file_creates": true,
+    "bash_commands": true,
+    "web_requests": true
+  },
+  "context": {
+    "max_tokens": 200000,
+    "include_file_contents": true,
+    "auto_refresh": true
+  },
+  "development": {
+    "test_runner": "pytest",
+    "python_path": "venv/bin/python",
+    "auto_lint": false,
+    "auto_format": false
+  },
+  "project": {
+    "type": "python",
+    "name": "Lake Merritt Eval Packs",
+    "description": "AI evaluation workbench with eval pack architecture",
+    "main_branch": "main",
+    "working_branch": "feature/eval-pack-architecture"
+  }
+}
