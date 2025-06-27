@@ -1,5 +1,7 @@
 2025-06-25-E-DevPlan - The Following Dev Plan operates on the Lake Merritt code base current as of 2025-06-24.
 
+Unique Document ID: 2025-06-25-E-DevPlan
+
 # **Lake Merritt Eval Packs: Final Development Plan**
 
 ## **a) Overview/Introduction**
@@ -31,6 +33,15 @@ After evaluating multiple architectural options, we've chosen a phased approach 
 1.  **Immediate Value**: Working packs within 2-3 weeks
 2.  **Backward Compatibility**: Existing workflows continue unchanged
 3.  **Progressive Enhancement**: Start simple, add power over time
+
+**Workflow note (June 2025)**  
+  The branch **`eval-pack-architecture`** already exists and was
+  created manually by a maintainer with write permission.  
+  • Codex will commit and push only to that branch.  
+  • After local testing in VS Code, open a PR from  
+    `eval-pack-architecture` → `main` for review.  
+  • No other branches will be created by Codex.
+
 
 ### Considered Alternatives
 
@@ -66,8 +77,9 @@ Establish the fundamental structure and contracts that all subsequent work will 
 **Technical Specifications:**
 
 ```bash
-# Create branch and directories
-git checkout -b feature/eval-pack-architecture
+# Ensure you are working in eval-pack-architecture branch and directories
+git switch eval-pack-architecture   # branch was created manually
+git pull 
 mkdir -p eval_packs/{examples,schemas,templates}
 mkdir -p workspaces/{default,_shared}
 mkdir -p core/eval_pack
@@ -370,7 +382,7 @@ Build the execution engine that interprets and runs Eval Packs while maintaining
 
 ### Tasks
 
-#### 1.0 Dependencies
+#### Done- 1.0 Dependencies
 
 **Technical Specifications:**
 Add the necessary libraries to `pyproject.toml`. Use `~=` for pre-1.0 libraries to prevent breaking changes. Add `pandas` here because the CSV ingester introduced later depends on it.
@@ -384,6 +396,12 @@ protobuf ~= "5.0"
 pandas ~= "2.2"
 ```
 
+**IMPLEMENTATION NOTE:** During task 1.0, the version for `openinference-semantic-conventions` had to be adjusted from `~=0.9` to `~=0.1.21` because version 0.9 doesn't exist yet. The current stable version is 0.1.21. The actual dependencies installed are:
+- `openinference-semantic-conventions~=0.1.21`
+- `opentelemetry-proto>=1.0`
+- `protobuf>=4.0`
+- `pandas>=2.0.0` (already present)
+
 Also ensure `load_dotenv()` is called in `streamlit_app.py`:
 ```python
 # In streamlit_app.py, near the top after imports
@@ -395,7 +413,7 @@ load_dotenv()  # Load environment variables from .env file for local dev
 
 *   Dependencies are installed correctly and available for import in subsequent tasks.
 
-#### 1.1 Pack Loader Implementation
+#### DONE- 1.1 Pack Loader Implementation
 **Technical Specifications:**
 Create `core/eval_pack/loader.py`. This class is responsible for reading and validating pack files.
 ```python
@@ -436,7 +454,7 @@ class EvalPackLoader:
 - Provides clear errors for invalid files (e.g., non-existent scorer or ingester).
 - Validates component references against the ComponentRegistry.
 
-#### 1.2 Backward Compatibility Layer
+#### DONE- 1.2 Backward Compatibility Layer
 **Technical Specifications:**
 Create `core/eval_pack/compatibility.py` to ensure the existing UI workflow continues to function seamlessly by translating its inputs into an in-memory Eval Pack.
 ```python
@@ -508,7 +526,7 @@ async def run_evaluation_batch(
 - The simple UI workflow functions identically to the user.
 - The executor's responsibility is now cleanly separated from ingestion.
 
-#### 1.3 Pipeline Executor
+#### DONE- 1.3 Pipeline Executor
 **Technical Specifications:**
 Create `core/eval_pack/executor.py`. This class's sole responsibility is to execute a scoring pipeline on an *already ingested* list of evaluation items.
 ```python
@@ -629,7 +647,7 @@ class PipelineExecutor:
 - Securely provides API keys to scorers that require them.
 - Respects the `span_kind` filter in pipeline stages.
 
-#### 1.4 Refactor Built-in Scorers
+#### DONE- 1.4 Refactor Built-in Scorers
 
 **Technical Specifications:**
 Refactor all existing scorers to return the new `ScorerResult` model defined in Task 0.2b and to set the `requires_api_key` flag where necessary. This is a critical step to prevent `ValidationError` exceptions at runtime. This task involves replacing the old `ScorerResult` implementation with the new one from Task 0.2b in `core/data_models.py` and then updating **every single scorer** in `core/scoring/` to conform to the new model's contract. Below is the representative implementation for `ExactMatchScorer` and `LLMJudgeScorer`. This pattern must be applied to all other built-in scorers.
@@ -678,6 +696,8 @@ class LLMJudgeScorer(BaseScorer):
 Create `eval_packs/examples/basic_csv_eval.yaml`, `eval_packs/examples/generic_otel_eval.yaml`, and **implement the missing CSV and JSON ingesters** so the backward-compatibility layer and manual CSV uploads work.
 
 **CRITICAL REFACTORING NOTE:** This task must also migrate the logic from the old `core/ingestion.py` file into the new `core/ingestion/csv_ingester.py` and `core/ingestion/json_ingester.py` classes. The `core/ingestion.py` file must be deleted as part of this task. Update all legacy imports in `app/pages/2_eval_setup.py` that used the old `load_evaluation_data` function.
+
+**IMPORTANT:** During task 0.3, the `load_evaluation_data` import in `core/__init__.py` (lines 10 and 20) was temporarily commented out to prevent import errors. This import needs to be removed or updated as part of this refactoring task.
 
 ```python
 # core/ingestion/csv_ingester.py
@@ -893,6 +913,24 @@ results = loop.run_until_complete(
 
 *   Running a CSV-based evaluation through the "manual configuration" UI flow continues to work without error.
 *   The application no longer pre-processes the uploaded file into `EvaluationItem` objects in the UI; this logic is now fully delegated to the `core` module.
+
+#### UPDATE on Task 1.6
+
+#### 1.6 Update UI Binding to New `run_evaluation_batch`
+
+> **IMPLEMENTATION NOTE (Discovered during testing):**
+>
+> The initial refactoring of this page to call the new `run_evaluation_batch` function inadvertently broke the backward-compatible manual workflow. The root cause was that obsolete data validation and ingestion logic (e.g., calls to the deleted `validate_csv_columns`) were not fully removed from the UI page, leading to an `ImportError`.
+>
+> The final, correct implementation of this task involved a more significant rewrite of `app/pages/2_eval_setup.py` to:
+>
+> 1.  Completely remove all data validation and ingestion logic from the UI layer.
+> 2.  Preserve the full UI for both "Mode A" (Evaluate Existing) and "Mode B" (Generate then Evaluate).
+> 3.  For "Mode A", the UI now passes the raw, uploaded file object directly to the `run_evaluation_batch` function.
+> 4.  For "Mode B", the UI first ingests the data to run the `generate_outputs` function, and then passes the resulting list of generated items to `run_evaluation_batch`.
+>
+> This corrected approach successfully restores full backward compatibility for the manual UI while properly delegating responsibilities to the new core engine.
+---
 
 ## Phase 1a: OpenInference Migration (Small - 5-7 days)
 
