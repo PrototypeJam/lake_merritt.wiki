@@ -1642,3 +1642,16 @@ This section documents non-blocking issues identified during architectural revie
         
         expected_tools = self.config.get("expected_tools", [])
         # ... (rest of the scorer logic)
+
+
+____________
+
+## **Forward-looking enhancements**
+
+1. **Self-registering plugins** – let any pip-installed package expose an entry-point `lake_merritt.ingester` so the registry discovers them automatically at import time.
+
+2. **Eval-Pack-scoped ingesters** – extend the schema so a pack may embed small Python snippets or reference a Git URL; at runtime those snippets are loaded in a sandboxed sub-interpreter and temporarily registered.
+
+3. **In-UI ingestion wizard** – Streamlit (or a future desktop app) could let a user drop a file and the app would guess the best ingester, preview extracted `EvaluationItem`s, and write the appropriate YAML fragment for them.
+
+These changes would make Lake Merritt friendlier to newcomers while still supporting advanced, custom evaluation pipelines.
